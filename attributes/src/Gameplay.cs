@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
 using Vintagestory.API.Common;
@@ -37,20 +38,26 @@ public sealed partial class AttributesMod
         PatchMachinery();
     }
 
-    static readonly System.Reflection.MethodInfo RepeatDelayMethod =
+    static readonly MethodInfo RepeatDelayMethod =
         AccessTools.DeclaredMethod(typeof(SystemMouseInWorldInteractions), "BuildRepeatDelay");
     static readonly System.Func<SystemMouseInWorldInteractions, ClientMain, float> VanillaRepeatDelay =
         AccessTools.MethodDelegate<System.Func<SystemMouseInWorldInteractions, ClientMain, float>>(RepeatDelayMethod);
 
-    void PatchAttackSpeed()
+    void PatchRepeatSpeeds()
     {
-        var original = AccessTools.DeclaredMethod(typeof(SystemMouseInWorldInteractions), "HandleMouseInteractionsNoBlockSelected");
-        harmony.Patch(original, transpiler: new HarmonyMethod(typeof(AttributesMod), nameof(ReplaceWeaponRepeatDelay)));
+        var inputType = typeof(SystemMouseInWorldInteractions);
+        var replaceRepeatDelay = new HarmonyMethod(typeof(AttributesMod), nameof(ReplaceRepeatDelay));
+        harmony.Patch(AccessTools.DeclaredMethod(inputType, "HandleMouseInteractionsNoBlockSelected"), transpiler: replaceRepeatDelay);
+        harmony.Patch(AccessTools.DeclaredMethod(inputType, "HandleMouseInteractionsBlockSelected"), transpiler: replaceRepeatDelay);
+        Patch(inputType, "OnBlockBuild", postfix: nameof(RecordPlacement));
     }
 
-    static IEnumerable<CodeInstruction> ReplaceWeaponRepeatDelay(IEnumerable<CodeInstruction> instructions)
+    static IEnumerable<CodeInstruction> ReplaceRepeatDelay(IEnumerable<CodeInstruction> instructions, MethodBase original)
     {
-        var replacement = AccessTools.DeclaredMethod(typeof(AttributesMod), nameof(WeaponRepeatDelay));
+        string handler = original.Name == "HandleMouseInteractionsNoBlockSelected"
+            ? nameof(WeaponRepeatDelay)
+            : nameof(ConstructionRepeatDelay);
+        var replacement = AccessTools.DeclaredMethod(typeof(AttributesMod), handler);
         bool found = false;
         foreach (var instruction in instructions)
         {
@@ -62,7 +69,7 @@ public sealed partial class AttributesMod
             }
             yield return instruction;
         }
-        if (!found) throw new MissingMethodException("Could not locate the entity attack repeat delay.");
+        if (!found) throw new MissingMethodException(original.DeclaringType?.FullName, "BuildRepeatDelay");
     }
 
     static float WeaponRepeatDelay(SystemMouseInWorldInteractions input, ClientMain game)
@@ -144,12 +151,17 @@ public sealed partial class AttributesMod
         EnumTool? tool = byPlayer.InventoryManager.ActiveTool;
         if (block is BlockCrop crop && crop.CurrentCropStage >= crop.CropProps.GrowthStages)
             Gain(player, Skill.Survival, xp.CropHarvest);
-        else if (tool is EnumTool.Pickaxe or EnumTool.Drill && block.BlockMaterial is EnumBlockMaterial.Stone or EnumBlockMaterial.Ore or EnumBlockMaterial.Metal)
-            Gain(player, Skill.Strength, xp.Mining);
-        else if (tool == EnumTool.Axe && block.BlockMaterial == EnumBlockMaterial.Wood)
-            Gain(player, Skill.Strength, xp.Woodcutting);
-        else if (tool == EnumTool.Shovel && block.BlockMaterial is EnumBlockMaterial.Soil or EnumBlockMaterial.Gravel or EnumBlockMaterial.Sand or EnumBlockMaterial.Snow)
-            Gain(player, Skill.Strength, xp.Digging);
+        else
+        {
+            double experience = ClassifyBreakWork(tool, block.GetBlockMaterial(server.World.BlockAccessor, blockSel.Position)) switch
+            {
+                BreakWork.Mining => xp.Mining,
+                BreakWork.Woodcutting => xp.Woodcutting,
+                BreakWork.Digging => xp.Digging,
+                _ => 0
+            };
+            Gain(player, Skill.Strength, experience);
+        }
     }
 
     void OnPlaceBlock(IServerPlayer byPlayer, int oldblockId, BlockSelection blockSel, ItemStack withItemStack)
@@ -161,10 +173,9 @@ public sealed partial class AttributesMod
         var entity = terrain.GetBlockEntity(blockSel.Position);
         if (entity is BlockEntityQuern quern)
             RecordBuilder(quern, byPlayer);
-        if (placed is BlockMPBase || entity is BlockEntityQuern || entity?.GetBehavior<BEBehaviorMPBase>() != null)
+        if (IsMachinery(placed, entity))
             Gain(byPlayer.Entity, Skill.Intelligence, config.Experience.MachineryPlacement);
-        else if (actual.BlockMaterial is EnumBlockMaterial.Wood or EnumBlockMaterial.Stone or EnumBlockMaterial.Brick
-            or EnumBlockMaterial.Soil or EnumBlockMaterial.Ceramic or EnumBlockMaterial.Metal)
+        else if (IsBuildingMaterial(actual))
             Gain(byPlayer.Entity, Skill.Strength, config.Experience.Building);
     }
 

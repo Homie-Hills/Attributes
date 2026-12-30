@@ -95,6 +95,7 @@ public sealed class AttributeBonuses
 {
     // Relative changes at the cap, except for the explicitly named max health points.
     public float MeleeDamage { get; set; } = 0.25f;
+    public float StrengthWorkSpeed { get; set; } = 0.20f;
     public float RangedDamage { get; set; } = 0.25f;
     public float MovementSpeed { get; set; } = 0.15f;
     public float WeaponAttackSpeed { get; set; } = 0.25f;

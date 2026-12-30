@@ -21,6 +21,7 @@ public sealed partial class AttributesMod : ModSystem
     const string HungerThresholdKey = Id + "-hunger-threshold";
     const string HungerLossKey = Id + "-hunger-loss";
     const string AttackSpeedStat = Id + ":weaponAttackSpeed";
+    const string StrengthWorkSpeedStat = Id + ":strengthWorkSpeed";
 
     internal enum Skill { Strength, Dexterity, Constitution, Intelligence, Survival }
     static readonly Skill[] Skills = Enum.GetValues<Skill>();
@@ -95,7 +96,8 @@ public sealed partial class AttributesMod : ModSystem
         api.Input.RegisterHotKey(Id, Lang.Get(Id + ":title"), GlKeys.P, HotkeyType.CharacterControls, ctrlPressed: true);
         api.Input.SetHotKeyHandler(Id, _ => dialog.IsOpened() ? dialog.TryClose() : dialog.TryOpen());
         dialogListener = api.Event.RegisterGameTickListener(_ => UpdateClient(api.World.Player?.Entity), 250);
-        PatchAttackSpeed();
+        Patch(typeof(CollectibleObject), nameof(CollectibleObject.GetMiningSpeed), postfix: nameof(StrengthBreakingSpeed));
+        PatchRepeatSpeeds();
     }
 
     public override void Dispose()
@@ -194,6 +196,7 @@ public sealed partial class AttributesMod : ModSystem
     {
         var b = config.Bonuses;
         SetStat(player, "meleeWeaponsDamage", Bonus(player, Skill.Strength, b.MeleeDamage));
+        SetStat(player, StrengthWorkSpeedStat, Bonus(player, Skill.Strength, b.StrengthWorkSpeed));
         SetStat(player, "walkspeed", Bonus(player, Skill.Dexterity, b.MovementSpeed)
             + (wilderness ? Bonus(player, Skill.Survival, b.WildernessMovementSpeed) : 0));
         SetStat(player, AttackSpeedStat, Bonus(player, Skill.Dexterity, b.WeaponAttackSpeed, 1));

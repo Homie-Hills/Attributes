@@ -17,6 +17,7 @@ public sealed partial class AttributesMod
         Patch(typeof(BlockEntityQuern), nameof(BlockEntityQuern.ToTreeAttributes), postfix: nameof(SaveQuern));
         Patch(typeof(BlockEntityQuern), nameof(BlockEntityQuern.FromTreeAttributes), postfix: nameof(LoadQuern));
         Patch(typeof(BlockEntityQuern), nameof(BlockEntityQuern.maxGrindingTime), postfix: nameof(PoweredGrindingTime));
+        Patch(typeof(BlockEntityQuern), "Every100ms", prefix: nameof(ApplyManualGrindingSpeed));
         Patch(typeof(BlockEntityQuern), "grindInput", nameof(BeforeGrinding), nameof(Ground));
     }
 
@@ -49,6 +50,24 @@ public sealed partial class AttributesMod
         var mod = __instance.Api.ModLoader.GetModSystem<AttributesMod>();
         __result /= 1 + Math.Clamp(builder.SkillFraction, 0, 1)
             * (float)AttributeConfig.Limit(mod.config.Bonuses.PoweredQuernSpeed, 0, 0, 5);
+    }
+
+    static void ApplyManualGrindingSpeed(BlockEntityQuern __instance, bool ___automated,
+        Dictionary<string, long> ___playersGrinding, ref float dt)
+    {
+        if (___automated || __instance.Api?.Side != EnumAppSide.Server || ___playersGrinding.Count == 0) return;
+        var world = __instance.Api.World;
+        float total = 0;
+        int count = 0;
+        foreach (var grinder in ___playersGrinding)
+        {
+            if (world.ElapsedMilliseconds - grinder.Value > 1000) continue;
+            var player = world.PlayerByUid(grinder.Key)?.Entity;
+            if (player?.Alive != true) continue;
+            total += Training(player) ? WorkSpeed(player) : 1;
+            count++;
+        }
+        if (count > 0) dt *= total / count;
     }
 
     static void BeforeGrinding(BlockEntityQuern __instance, out int __state) => __state = __instance.InputSlot.StackSize;

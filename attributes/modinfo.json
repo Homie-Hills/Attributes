@@ -4,7 +4,7 @@
   "name": "GawdAwful's Attributes",
   "authors": ["GawdAwful"],
   "description": "Train five character attributes by doing the things they govern.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "side": "universal",
   "requiredOnClient": true,
   "requiredOnServer": true,
