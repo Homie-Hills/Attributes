@@ -1,0 +1,6 @@
+.work/
+dist/
+*.user
+*.dll
+*.pdb
+*.zip

@@ -1,0 +1,19 @@
+{
+  "title": "Character Attributes",
+  "points": "{0}   {1} / {2}",
+  "strength": "Strength",
+  "strength-actions": "Melee, mining, woodcutting and physical labor",
+  "dexterity": "Dexterity",
+  "dexterity-actions": "Ranged hits and travel on foot",
+  "constitution": "Constitution",
+  "constitution-actions": "Sprinting and surviving injuries",
+  "intelligence": "Intelligence",
+  "intelligence-actions": "Crafting, metalworking and engineering",
+  "survival": "Survival",
+  "survival-actions": "Hunting, foraging, farming, husbandry and outdoor travel",
+  "hungry": "Hunger reduces training gains by {0}%.",
+  "recipe-help": "Use /attributes recipes to check crafting requirements.",
+  "gates-off": "This world has no Intelligence requirements for grid crafting.",
+  "gate-open": "Unlocked at {1} Intelligence — {0}",
+  "gate-locked": "Requires {1} Intelligence — {0}"
+}
