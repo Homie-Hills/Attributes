@@ -1,6 +1,6 @@
 # GawdAwful's Attributes
 
-[Download v0.1.1](https://github.com/Homie-Hills/Attributes/releases/tag/v0.1.1) for Vintage Story 1.22.8.
+[Vintage Story Mod DB](https://mods.vintagestory.at/gaattributes) · [GitHub release](https://github.com/Homie-Hills/Attributes/releases/tag/v0.1.1)
 
 Install the ZIP in the game's Mods directory. For multiplayer, install the same version on the server and on each client. Existing characters receive the configured starting points when they first enter the world with this mod installed.
 
