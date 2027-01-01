@@ -60,6 +60,7 @@ public sealed partial class AttributesMod : ModSystem
         }
         config.Normalize();
         hydrateLoaded = api.ModLoader.IsModEnabled("hydrateordiedrate");
+        PatchVigor(api);
 
         api.Event.PlayerNowPlaying += InitializePlayer;
         api.Event.PlayerRespawn += InitializePlayer;
@@ -91,6 +92,7 @@ public sealed partial class AttributesMod : ModSystem
 
     public override void StartClientSide(ICoreClientAPI api)
     {
+        PatchVigor(api);
         dialog = new AttributeDialog(api);
         api.Gui.RegisterDialog(dialog);
         api.Input.RegisterHotKey(Id, Lang.Get(Id + ":title"), GlKeys.P, HotkeyType.CharacterControls, ctrlPressed: true);
@@ -201,6 +203,11 @@ public sealed partial class AttributesMod : ModSystem
             + (wilderness ? Bonus(player, Skill.Survival, b.WildernessMovementSpeed) : 0));
         SetStat(player, AttackSpeedStat, Bonus(player, Skill.Dexterity, b.WeaponAttackSpeed, 1));
         SetStat(player, "hungerrate", -Bonus(player, Skill.Constitution, b.HungerReduction, 0.95f));
+        if (vigorModifiers != null)
+        {
+            SetStat(player, StaminaRegenStat, Bonus(player, Skill.Dexterity, b.StaminaRegen));
+            SetStat(player, StaminaCostStat, -Bonus(player, Skill.Constitution, b.StaminaReduction, 0.95f));
+        }
         float health = Bonus(player, Skill.Constitution, b.MaxHealthPoints, 1000);
         if (SetStat(player, "maxhealthExtraPoints", health) && player.Alive)
             player.GetBehavior<EntityBehaviorHealth>()?.UpdateMaxHealth();

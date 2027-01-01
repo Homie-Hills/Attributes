@@ -99,8 +99,10 @@ public sealed class AttributeBonuses
     public float RangedDamage { get; set; } = 0.25f;
     public float MovementSpeed { get; set; } = 0.15f;
     public float WeaponAttackSpeed { get; set; } = 0.25f;
+    public float StaminaRegen { get; set; } = 0.25f;
     public float MaxHealthPoints { get; set; } = 8;
     public float HungerReduction { get; set; } = 0.25f;
+    public float StaminaReduction { get; set; } = 0.25f;
     public float Healing { get; set; } = 0.30f;
     public float EnvironmentalDamageReduction { get; set; } = 0.30f;
     public float PoweredQuernSpeed { get; set; } = 0.35f;

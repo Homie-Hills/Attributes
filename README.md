@@ -1,8 +1,8 @@
 # GawdAwful's Attributes
 
-[Vintage Story Mod DB](https://mods.vintagestory.at/gaattributes) · [GitHub release](https://github.com/Homie-Hills/Attributes/releases/tag/v0.1.2)
+[Vintage Story Mod DB](https://mods.vintagestory.at/gaattributes) · [Latest GitHub release](https://github.com/Homie-Hills/Attributes/releases/latest)
 
-At full Strength, mining, chopping wood, digging, repeated building-block placement, and hand-grinding are 20% faster by default. Set `Bonuses.StrengthWorkSpeed` in `ModConfig/gaattributes.json` to adjust all five together. Tool durability loss per use is unchanged.
+With [Vigor](https://mods.vintagestory.at/show/mod/26142) installed and the default settings, full Dexterity speeds up stamina regeneration by 25% and full Constitution reduces stamina costs by 25%. Both bonuses scale with your points and can be configured independently.
 
 Vintage Story 1.22.8. Install the ZIP in the game's Mods directory. For multiplayer, install the same version on the server and on each client. Existing characters receive the configured starting points when they first enter the world with this mod installed.
 
@@ -11,8 +11,8 @@ Press **Ctrl+P** or run **/attributes** to view your points. **/attributes recip
 | Attribute | Training actions | Effects |
 | --- | --- | --- |
 | Strength | Land melee hits, mine, chop wood, dig, build, or grind at a hand-powered quern | More melee damage and faster mining, chopping, digging, repeat placement, and hand-grinding |
-| Dexterity | Land projectile hits or travel on foot | More projectile damage, faster movement, and faster melee weapon repeat attacks |
-| Constitution | Sprint on foot or survive an injury | More maximum health, slower hunger drain, more healing from medicine and recovery, and less environmental damage |
+| Dexterity | Land projectile hits or travel on foot | More projectile damage, faster movement and melee repeat attacks, and faster stamina regeneration with Vigor |
+| Constitution | Sprint on foot or survive an injury | More maximum health, slower hunger drain, more healing from medicine and recovery, less environmental damage, and lower stamina costs with Vigor |
 | Intelligence | Complete grid crafts, finish smithing, collect castings, place mechanical components, or run a quern you built | Higher powered quern throughput and optional grid recipe access |
 | Survival | Hunt and butcher animals, forage, plant and harvest crops, fill troughs, milk animals, or travel on exposed natural terrain | More animal loot, forage, crops, and milk, faster travel on exposed natural ground, and slower thirst drain with Hydrate or Diedrate |
 
@@ -21,6 +21,14 @@ Tool durability is controlled by the game and any installed durability mods. The
 Strength boosts pickaxes and drills on stone, ore, and metal, axes on wood, and shovels on soil, gravel, sand, and snow. Hold right-click to place ordinary building blocks in succession. Hand-powered querns use the average work-speed bonus of the players currently turning the quern.
 
 Powered querns use the builder's Intelligence at placement. A completed powered batch trains that builder when they are alive, nearby, and in Survival mode. Replacing the quern records the builder's current skill. Ordinary progress comes from actions performed in Survival mode. Hydrate or Diedrate integration uses its documented [thirst rate stat](https://github.com/Chronolegionnaire/HydrateOrDiedrate/wiki/Entity-Stats-%5BUnder-Rework!%5D).
+
+### Vigor compatibility
+
+Dexterity increases the amount of stamina you recover per second once recovery starts. At 50 out of 100 Dexterity, you recover 12.5% faster by default. At 100, you recover 25% faster. Vigor's nutrition, idle, and sitting bonuses still apply. Maximum stamina and the delay before recovery stay unchanged.
+
+Constitution reduces the stamina you spend sprinting, swimming, climbing ratlines, and jumping. The reduction applies after Vigor's nutrition bonuses and respects its minimum costs.
+
+Vigor and Hydrate or Diedrate are optional and can be used independently. With Vigor 122.7.5, changes to either attribute take effect on Vigor's next nutrition update, usually within a second.
 
 ## Configuration
 
@@ -48,7 +56,7 @@ At 80 Strength out of 100, `DeathPenalty: 0.6` takes 48 points and leaves 32. `D
 
 ### Bonus settings
 
-Each key below goes inside `Bonuses`. Set a value to `0` to disable its effect. For slower hunger and thirst drain, use a positive reduction value.
+Each key below goes inside `Bonuses`. Set a value to `0` to disable its effect. Use positive values to reduce hunger, thirst, and stamina costs. Existing configs use the defaults for missing `StaminaRegen` and `StaminaReduction` keys.
 
 | Attribute | Key | Default at cap | Effect |
 | --- | --- | --- | --- |
@@ -57,8 +65,10 @@ Each key below goes inside `Bonuses`. Set a value to `0` to disable its effect. 
 | Dexterity | `RangedDamage` | `0.25` | Damage dealt by player-fired projectiles |
 | Dexterity | `MovementSpeed` | `0.15` | Movement speed on foot |
 | Dexterity | `WeaponAttackSpeed` | `0.25` | Held attack repeat rate while aiming a supported melee weapon at a living target |
+| Dexterity | `StaminaRegen` | `0.25` | Increase in Vigor stamina recovered per second |
 | Constitution | `MaxHealthPoints` | `8` | Flat HP added to maximum health |
 | Constitution | `HungerReduction` | `0.25` | Reduction in normal satiety drain |
+| Constitution | `StaminaReduction` | `0.25` | Reduction in Vigor movement and jump costs, capped at 95% |
 | Constitution | `Healing` | `0.30` | Extra HP restored by healing items and natural regeneration |
 | Constitution | `EnvironmentalDamageReduction` | `0.30` | Damage reduction against weather, falling, drowning, and damaging blocks |
 | Intelligence | `PoweredQuernSpeed` | `0.35` | Powered grinding rate based on the builder's Intelligence at placement |
@@ -72,3 +82,11 @@ Each key below goes inside `Bonuses`. Set a value to `0` to disable its effect. 
 ## Build from source
 
 Run `.\BuildAttributes.ps1` in PowerShell 7 with the .NET SDK and the runtime required by Vintage Story installed. Use `-Game` to point to a different game installation. The ZIP is written to `dist`.
+
+### Test Vigor compatibility
+
+The [VS Lab scenario](tests/vigor.json) checks recovery rates and jump costs at 0, 50, and 100 points, sprint drain at full Constitution, and the return to normal rates at 0. The test config enables Vigor's debug readings in the isolated world. With Vigor 122.7.5 in `.work`, run this from the project directory in the shared workspace.
+
+```powershell
+..\..\Labs\VS-Lab\Lab.ps1 test .\tests\vigor.json -Profile attributesvigor -Mod .\dist\gaattributes-0.1.4.zip,.\.work\vigor_122.7.5.zip -ModConfig .\tests\config\vigor.json -RequireMod gaattributes,vigor
+```
